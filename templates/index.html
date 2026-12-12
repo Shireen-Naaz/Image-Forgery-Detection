@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Image Forgery Detection Using Deep Learning</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <h1>Image Forgery Detection Using Deep Learning</h1>
+    <p>LBPNet: Local Binary Pattern texture features + Convolutional Neural Network to detect fake face images.</p>
+  </header>
+
+  <main>
+    <!-- 1. TRAIN -->
+    <section class="card" id="train-card">
+      <h2>1. Generate image train &amp; test model</h2>
+      <p class="muted">Dataset found: <b id="n-real">0</b> real, <b id="n-fake">0</b> fake images (folders <code>dataset/real</code> and <code>dataset/fake</code>).</p>
+      <div class="row">
+        <label>Epochs <input type="number" id="epochs" value="10" min="1" max="100"></label>
+        <button id="btn-train">Generate Train &amp; Test Model</button>
+      </div>
+      <div id="progress" hidden><div id="bar"></div></div>
+      <p id="train-msg" class="muted"></p>
+
+      <div id="charts" class="pair" hidden>
+        <figure><canvas id="chart-acc" width="420" height="200"></canvas><figcaption>Accuracy per epoch</figcaption></figure>
+        <figure><canvas id="chart-loss" width="420" height="200"></canvas><figcaption>Loss per epoch</figcaption></figure>
+      </div>
+      <p id="legend" class="legend" hidden><i class="sw a"></i>training <i class="sw b"></i>validation</p>
+
+      <div id="metrics" hidden>
+        <div class="stats">
+          <div><span id="m-acc"></span><small>Accuracy</small></div>
+          <div><span id="m-prec"></span><small>Precision</small></div>
+          <div><span id="m-rec"></span><small>Recall</small></div>
+          <div><span id="m-f1"></span><small>F1 score</small></div>
+        </div>
+        <table id="cm">
+          <caption>Confusion matrix (test set)</caption>
+          <tr><th></th><th>Pred fake</th><th>Pred real</th></tr>
+          <tr><th>Actual fake</th><td id="cm00"></td><td id="cm01"></td></tr>
+          <tr><th>Actual real</th><td id="cm10"></td><td id="cm11"></td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- 2. CLASSIFY -->
+    <section class="card">
+      <h2>2. Test an image</h2>
+      <div id="drop" tabindex="0" role="button" aria-label="Choose or drop images">
+        <input type="file" id="file" accept="image/*" multiple hidden>
+        <span><strong>Drop face images here</strong>, click to choose, or paste with Ctrl+V</span>
+        <small>JPG, PNG, BMP, WEBP &middot; up to 10 MB each &middot; several at once for a batch</small>
+      </div>
+      <div class="row">
+        <button id="btn-cam" class="secondary" type="button">Use camera</button>
+      </div>
+      <div id="camera" hidden>
+        <video id="video" autoplay playsinline muted></video>
+        <div class="row">
+          <button id="btn-snap" type="button">Capture &amp; classify</button>
+          <button id="btn-cam-close" class="secondary" type="button">Close camera</button>
+        </div>
+      </div>
+      <p id="error" role="alert" hidden></p>
+      <p id="loading" class="muted" hidden>Classifying&hellip;</p>
+
+      <div id="batch" hidden>
+        <h3>Batch results <small class="muted">(click an image to inspect it)</small></h3>
+        <div id="batch-summary" class="muted"></div>
+        <div id="batch-grid"></div>
+      </div>
+
+      <div id="result" hidden>
+        <div id="verdict-box">
+          <h3 id="verdict"></h3>
+          <p id="noface" class="muted" hidden>No face detected, so the whole image was used.</p>
+        </div>
+        <div class="probs">
+          <div class="prow"><span>Real</span><div class="track"><div class="fill real" id="pb-real"></div></div><b id="pv-real"></b></div>
+          <div class="prow"><span>Fake</span><div class="track"><div class="fill fake" id="pb-fake"></div></div><b id="pv-fake"></b></div>
+        </div>
+
+        <div class="panels">
+          <figure>
+            <img id="img-orig" alt="Uploaded image">
+            <figcaption>Uploaded image</figcaption>
+          </figure>
+
+          <figure>
+            <div class="stack" id="compare">
+              <img id="cmp-face" alt="Grayscale face">
+              <img id="cmp-lbp" alt="LBP image">
+            </div>
+            <input type="range" id="cmp-range" min="0" max="100" value="50" aria-label="Compare face and LBP">
+            <figcaption>Slide to compare: <b>face</b> &larr; &rarr; <b>LBP texture</b> (what the CNN sees)</figcaption>
+          </figure>
+
+          <figure>
+            <div class="stack">
+              <img id="heat-face" alt="Face">
+              <img id="heat-map" alt="Importance heat map">
+            </div>
+            <input type="range" id="heat-range" min="0" max="100" value="80" aria-label="Heat map strength">
+            <figcaption>Why this result? Warm colours mark regions that most supported the decision.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section class="card">
+      <h2>History</h2>
+      <div class="row">
+        <button id="btn-clear" class="secondary">Clear history</button>
+        <a id="btn-csv" class="linkbtn" href="/api/history.csv" download>Export CSV</a>
+      </div>
+      <table id="history"><thead><tr><th>#</th><th>File</th><th>Result</th><th>Confidence</th><th>Time</th></tr></thead><tbody></tbody></table>
+      <p id="no-history" class="muted">No classifications yet.</p>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
